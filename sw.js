@@ -7,7 +7,7 @@
    background, so a file replaced in the repo appears the next time the app is
    opened. VERSION is stamped at build time; changing it clears the old cache
    outright, so a new index.html brings its media with it immediately. */
-const VERSION = "ama-bhasa-20261203-0932";
+const VERSION = "ama-bhasa-20261203-1030";
 const SHELL = [
   "./", "./index.html", "./manifest.webmanifest",
   "./icon-192.png", "./icon-512.png", "./icon-maskable-512.png",
