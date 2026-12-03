@@ -1,8 +1,13 @@
 /* Ama Bhasa — offline cache.
-   The shell is stored on install. Recordings and pictures are kept the first
-   time a child opens the set that uses them, so the app gets more usable
-   offline the more it is used. */
-const VERSION = "ama-bhasa-v1";
+   The shell is stored on install. Recordings, pictures and book pages are kept
+   the first time they are used, so the app works better offline the more it is
+   used.
+
+   Freshness: everything is served from the cache at once and refetched in the
+   background, so a file replaced in the repo appears the next time the app is
+   opened. VERSION is stamped at build time; changing it clears the old cache
+   outright, so a new index.html brings its media with it immediately. */
+const VERSION = "ama-bhasa-20261203-0932";
 const SHELL = [
   "./", "./index.html", "./manifest.webmanifest",
   "./icon-192.png", "./icon-512.png", "./icon-maskable-512.png",
@@ -12,7 +17,7 @@ const SHELL = [
 self.addEventListener("install", (e) => {
   e.waitUntil(
     caches.open(VERSION)
-      .then((c) => Promise.allSettled(SHELL.map((u) => c.add(u))))
+      .then((c) => Promise.allSettled(SHELL.map((u) => c.add(new Request(u, { cache: "reload" })))))
       .then(() => self.skipWaiting())
   );
 });
@@ -48,16 +53,17 @@ self.addEventListener("fetch", (e) => {
     return;
   }
 
-  // everything else: use what we have, otherwise fetch it and keep it
+  // everything else: answer from the cache now, quietly fetch a fresh copy for next time
   e.respondWith(
-    caches.match(req).then((hit) =>
-      hit || fetch(req).then((res) => {
+    caches.match(req).then((hit) => {
+      const live = fetch(req).then((res) => {
         if (res && res.ok && res.status === 200) {
           const copy = res.clone();
           caches.open(VERSION).then((c) => c.put(req, copy));
         }
         return res;
-      })
-    )
+      }).catch(() => hit);
+      return hit || live;
+    })
   );
 });
